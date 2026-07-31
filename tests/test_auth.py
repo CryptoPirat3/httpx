@@ -248,6 +248,50 @@ def test_digest_auth_rfc_7616_md5(monkeypatch):
         flow.send(response)
 
 
+def test_digest_auth_with_empty_challenge_value():
+    auth = httpx.DigestAuth(username="user", password="pass")
+    request = httpx.Request("GET", "https://www.example.com")
+
+    flow = auth.sync_auth_flow(request)
+    request = next(flow)
+
+    response = httpx.Response(
+        status_code=401,
+        headers={
+            "WWW-Authenticate": 'Digest realm=, nonce="abc123"',
+        },
+        request=request,
+    )
+
+    with pytest.raises(
+        httpx.ProtocolError,
+        match="Digest field has an empty key or value",
+    ):
+        flow.send(response)
+
+
+def test_digest_auth_with_empty_challenge_key():
+    auth = httpx.DigestAuth(username="user", password="pass")
+    request = httpx.Request("GET", "https://www.example.com")
+
+    flow = auth.sync_auth_flow(request)
+    request = next(flow)
+
+    response = httpx.Response(
+        status_code=401,
+        headers={
+            "WWW-Authenticate": 'Digest ="example", nonce="abc123"',
+        },
+        request=request,
+    )
+
+    with pytest.raises(
+        httpx.ProtocolError,
+        match="Digest field has an empty key or value",
+    ):
+        flow.send(response)
+
+
 def test_digest_auth_rfc_7616_sha_256(monkeypatch):
     # Example from https://datatracker.ietf.org/doc/html/rfc7616#section-3.9.1
 

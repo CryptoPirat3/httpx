@@ -236,7 +236,22 @@ class DigestAuth(Auth):
 
         header_dict: dict[str, str] = {}
         for field in parse_http_list(fields):
-            key, value = field.strip().split("=", 1)
+            field = field.strip()
+
+            if not field:
+                continue
+
+            key, separator, value = field.partition("=")
+
+            if separator == "":
+                raise ProtocolError("Digest field does not contain '='")
+
+            key = key.strip()
+            value = value.strip()
+
+            if not key or not value:
+                raise ProtocolError("Digest field has an empty key or value")
+
             header_dict[key] = unquote(value)
 
         try:
